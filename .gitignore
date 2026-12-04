@@ -1,0 +1,8 @@
+# Real credentials never go to git. Only *.example files are committed.
+secret.env
+**/secret.env
+!**/secret.env.example
+
+monitoring/base/generated/
+node_modules/
+app/blog/dist/

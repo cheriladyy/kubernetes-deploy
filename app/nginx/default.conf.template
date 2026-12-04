@@ -1,0 +1,41 @@
+server {
+    listen 8080;
+    server_name localhost;
+
+    add_header X-App-Env "${APP_ENV}";
+
+    # Block /admin page
+    location ~* ^/admin(/|$) {
+        deny all;
+    }
+
+    location = /healthz {
+        auth_basic off;
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    location = /readyz {
+        auth_basic off;
+        access_log off;
+        default_type text/plain;
+        return 200 "ready\n";
+    }
+
+    location = /stub_status {
+        stub_status;
+        access_log off;
+        auth_basic off;
+
+        allow 127.0.0.1;
+        deny all;
+}
+
+    location / {
+        auth_basic "Restricted";
+        auth_basic_user_file /tmp/.htpasswd;
+        root /usr/share/nginx/html;
+        index index.html;
+    }
+}

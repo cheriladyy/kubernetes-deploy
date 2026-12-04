@@ -1,0 +1,77 @@
+# grafana
+grafana:
+  enabled: true
+  admin:
+    existingSecret: grafana-admin
+    userKey: admin-user
+    passwordKey: admin-password
+  #Traefik üzerinden grafana.local
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - grafana.local
+    path: /
+
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+# Alertmanager
+alertmanager:
+  enabled: true
+  alertmanagerSpec:
+    resources:
+      requests:
+        cpu: 20m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+
+# Node exporter: her node'da çalışan DaemonSet CPU/RAM/disk metriklerini verir. DeamonSet
+nodeExporter:
+  enabled: true
+
+# kube-state-metrics: Deployment/Pod durum metrikleri.
+kubeStateMetrics:
+  enabled: true
+
+# Lokal cluster'da bu control-plane bileşenleri hata veriyor kapat...
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeEtcd:
+  enabled: false
+kubeProxy:
+  enabled: false
+
+# Hazır alarm kuralları
+defaultRules:
+  create: true
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+
+
+#prometheus
+prometheus:
+  prometheusSpec:
+    retention: 2d
+    # Prometheus'un sadece bu chart'ın kendi ServiceMonitor'larını değil,
+    # ileride senin ekleyeceklerini de (ör. app/traefik) görmesi için.
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    ruleSelectorNilUsesHelmValues: false
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
