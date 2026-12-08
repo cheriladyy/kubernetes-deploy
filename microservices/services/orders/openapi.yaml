@@ -1,0 +1,133 @@
+openapi: 3.1.0
+info:
+  title: Orders API
+  version: 1.0.0
+  description: Siparişleri oluşturur ve satın alma akışını yönetir (Inventory -> Payments -> Notifications).
+servers:
+  - url: http://microservice-app.local:8080
+security:
+  - ApiKey: []
+paths:
+  /orders:
+    post:
+      summary: Sipariş oluştur (satın alma akışı)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, quantity]
+              properties:
+                sku:
+                  type: string
+                  example: book-1
+                quantity:
+                  type: integer
+                  minimum: 1
+                  example: 2
+      responses:
+        '201':
+          description: Sipariş onaylandı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResult'
+        '400':
+          description: Geçersiz istek
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '402':
+          description: Ödeme reddedildi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResult'
+        '404':
+          description: Ürün bulunamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResult'
+        '409':
+          description: Yetersiz stok
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResult'
+        '503':
+          description: Bağlı bir servise ulaşılamadı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OrderResult'
+  /orders/{id}:
+    get:
+      summary: Siparişi getir
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Sipariş
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Order'
+        '404':
+          description: Bulunamadı
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Bir isteği tüm servislerde izlemek için. Gönderilmezse gateway üretir.
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+    OrderResult:
+      type: object
+      properties:
+        orderId:
+          type: string
+        status:
+          type: string
+          enum: [confirmed, rejected, payment_failed]
+        amountCents:
+          type: integer
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        sku:
+          type: string
+        quantity:
+          type: integer
+        amount_cents:
+          type: [integer, 'null']
+        status:
+          type: string
+          enum: [pending, confirmed, rejected, payment_failed]
+        created_at:
+          type: string
+          format: date-time

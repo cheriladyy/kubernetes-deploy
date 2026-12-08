@@ -1,0 +1,90 @@
+openapi: 3.1.0
+info:
+  title: Payments API
+  version: 1.0.0
+  description: Ödemelerin sahibi. Demo kuralı - 100000 kuruş (1000 TL) üstü reddedilir.
+servers:
+  - url: http://microservice-app.local:8080
+security:
+  - ApiKey: []
+paths:
+  /payments:
+    post:
+      summary: Ödeme al (Orders tarafından çağrılır)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, amountCents]
+              properties:
+                orderId:
+                  type: string
+                amountCents:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: Ödeme başarılı
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+        '400':
+          description: Geçersiz istek
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '402':
+          description: Ödeme reddedildi
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaymentResult'
+  /payments/{id}:
+    get:
+      summary: Ödemeyi getir
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Ödeme kaydı
+        '404':
+          description: Bulunamadı
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Bir isteği tüm servislerde izlemek için. Gönderilmezse gateway üretir.
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+    PaymentResult:
+      type: object
+      properties:
+        paymentId:
+          type: string
+        status:
+          type: string
+          enum: [succeeded, declined]

@@ -1,0 +1,66 @@
+openapi: 3.1.0
+info:
+  title: Notifications API
+  version: 1.0.0
+  description: Bildirimlerin sahibi. Gönderim simüle edilir (kaydedilir ve loglanır).
+servers:
+  - url: http://microservice-app.local:8080
+security:
+  - ApiKey: []
+paths:
+  /notifications:
+    post:
+      summary: Bildirim gönder (Orders tarafından çağrılır)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [orderId, message]
+              properties:
+                orderId:
+                  type: string
+                message:
+                  type: string
+      responses:
+        '202':
+          description: Bildirim kabul edildi
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  notificationId:
+                    type: string
+                  status:
+                    type: string
+                    enum: [sent]
+        '400':
+          description: Geçersiz istek
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Bir isteği tüm servislerde izlemek için. Gönderilmezse gateway üretir.
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string

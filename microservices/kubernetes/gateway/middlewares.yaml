@@ -1,0 +1,12 @@
+# 1) Rate limit: kaynak IP başına saniyede ortalama 5 istek, anlık 10'a kadar.
+#    Sınır aşılırsa Traefik 429 Too Many Requests döner.
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: rate-limit
+  namespace: microservice-app
+spec:
+  rateLimit:
+    average: 5
+    period: 1s
+    burst: 10

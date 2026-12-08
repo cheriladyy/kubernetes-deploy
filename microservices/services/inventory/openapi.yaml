@@ -1,0 +1,105 @@
+openapi: 3.1.0
+info:
+  title: Inventory API
+  version: 1.0.0
+  description: Ürünlerin, fiyatların ve stoğun sahibi.
+servers:
+  - url: http://microservice-app.local:8080
+security:
+  - ApiKey: []
+paths:
+  /inventory/{sku}:
+    get:
+      summary: Ürün ve stok bilgisini getir
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+        - name: sku
+          in: path
+          required: true
+          schema:
+            type: string
+            example: book-1
+      responses:
+        '200':
+          description: Ürün
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        '404':
+          description: Ürün bulunamadı
+  /inventory/reservations:
+    post:
+      summary: Stok ayır (Orders tarafından çağrılır)
+      parameters:
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, quantity]
+              properties:
+                sku:
+                  type: string
+                quantity:
+                  type: integer
+                  minimum: 1
+      responses:
+        '201':
+          description: Stok ayrıldı
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  reservationId:
+                    type: string
+                  sku:
+                    type: string
+                  quantity:
+                    type: integer
+                  unitPriceCents:
+                    type: integer
+        '400':
+          description: Geçersiz istek
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '404':
+          description: Ürün bulunamadı
+        '409':
+          description: Yetersiz stok
+components:
+  securitySchemes:
+    ApiKey:
+      type: apiKey
+      in: header
+      name: X-Api-Key
+  parameters:
+    CorrelationId:
+      name: X-Correlation-Id
+      in: header
+      required: false
+      description: Bir isteği tüm servislerde izlemek için. Gönderilmezse gateway üretir.
+      schema:
+        type: string
+  schemas:
+    Error:
+      type: object
+      properties:
+        error:
+          type: string
+    Product:
+      type: object
+      properties:
+        sku:
+          type: string
+        name:
+          type: string
+        unit_price_cents:
+          type: integer
+        stock:
+          type: integer

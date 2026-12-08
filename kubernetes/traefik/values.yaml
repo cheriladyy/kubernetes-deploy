@@ -4,7 +4,9 @@ ports:
     exposedPort: 80 # HTTP trafiğini 80 numaralı Service portundan kabul eder
 
 providers:
-  kubernetesIngress: #Kubernetes Ingress kaynaklarını takip eder. Ingress: dışarıdan gelen HTTP trafiğinin hangi Service'e yönlendirileceğini tanımla
+  kubernetesIngress: # Kubernetes Ingress kaynaklarını takip eder 
+    enabled: true
+  kubernetesCRD: # IngressRoute ve Middleware kaynaklarını takip eder 
     enabled: true
   kubernetesGateway:
     enabled: false
@@ -13,12 +15,18 @@ ingressClass:
   enabled: true
   isDefaultClass: true
 
-# Enable Observability
-log:
-  level: INFO
-# This enables access logs, outputting them to Traefik's standard output by default. The [Access Logs Documentation](https://doc.traefik.io/traefik/observability/access-logs/) covers formatting, filtering, and output options.
-accessLog:
-  enabled: true
+# Observability
+logs:
+  general:
+    level: INFO
+  access:
+    enabled: true # her isteği stdout'a loglar
+    format: json
+    fields:
+      headers:
+        defaultmode: drop # header'ları loglama...
+        names:
+          X-Correlation-Id: keep # ...sadece bunu logla
 
 # Enables Prometheus for Metrics
 metrics:

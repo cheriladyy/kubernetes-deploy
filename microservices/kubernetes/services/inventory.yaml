@@ -1,0 +1,73 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: inventory
+  namespace: microservice-app
+  labels:
+    app: inventory
+    app.kubernetes.io/part-of: microservice-app-shop
+spec:
+  # SQLite dosyası pod'a ait. Replica artarsa her pod'un ayrı verisi olur o yüzden 1.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inventory
+  template:
+    metadata:
+      labels:
+        app: inventory
+        app.kubernetes.io/part-of: microservice-app-shop
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000 # Dockerfile'daki node kullanıcısı
+      containers:
+        - name: inventory
+          image: inventory:v1
+          imagePullPolicy: IfNotPresent # image'ı minikube'e kendimiz yüklüyoruz
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DB_PATH
+              value: /data/inventory.db
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 128Mi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        # Servisin kendi veri deposu. emptyDir: pod silinince veri de gider (prototip için yeterli)
+        - name: data
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: inventory
+  namespace: microservice-app
+  labels:
+    app: inventory
+    app.kubernetes.io/part-of: microservice-app-shop
+spec:
+  type: ClusterIP
+  selector:
+    app: inventory
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
